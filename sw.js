@@ -5,7 +5,7 @@
  */
 'use strict';
 const PREFIX = '3l-kids-boys-';
-const CACHE = '3l-kids-boys-1.0.0-b223541421';
+const CACHE = '3l-kids-boys-1.0.0-396628fe81';
 const FILES = [
   "./",
   "app/activities.js",

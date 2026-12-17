@@ -224,6 +224,7 @@
             <li><b>Private by design:</b> no account, no email, nothing sent online. Progress is saved in this browser on this device.</li>
             <li>Please stay nearby while your child moves, and stop if anything hurts.</li>
           </ul>
+          <p class="muted small">© 2026 3L – Live Life Limitless. Personal family use only: please don't share or resell. Full privacy and terms: Parent Zone → Privacy &amp; terms.</p>
         </details>`;
     } else if (step === 1) {
       body = `
@@ -669,10 +670,10 @@
   };
 
   /* ---------- 06 Parent Zone ---------- */
-  const PTABS = [['overview', 'Overview', 'compass'], ['schedule', 'Schedule', 'calendar'], ['rewards', 'Rewards', 'gift'], ['settings', 'Profile & settings', 'gear'], ['backup', 'Backup', 'download'], ['safety', 'Safety guide', 'shield']];
+  const PTABS = [['overview', 'Overview', 'compass'], ['schedule', 'Schedule', 'calendar'], ['rewards', 'Rewards', 'gift'], ['settings', 'Profile & settings', 'gear'], ['backup', 'Backup', 'download'], ['safety', 'Safety guide', 'shield'], ['privacy', 'Privacy & terms', 'info']];
   VIEWS.parent = () => {
     if (!ui.parentOK) return `<header class="page-head"><p class="eyebrow">06 · Parent Zone</p><h1>Parent Zone</h1></header><section class="card locked-card">${icon('lock', 'big-ico')}<h2>For grown-ups</h2><p>Manage the plan, rewards, progress and backups.</p><button type="button" class="btn primary big" data-act="p-unlock">Open Parent Zone</button></section>`;
-    const body = { overview: pOverview, schedule: pSchedule, rewards: pRewards, settings: pSettings, backup: pBackup, safety: pSafety }[ui.ptab]();
+    const body = { overview: pOverview, schedule: pSchedule, rewards: pRewards, settings: pSettings, backup: pBackup, safety: pSafety, privacy: pPrivacy }[ui.ptab]();
     return `
       <header class="page-head parent-head"><div><p class="eyebrow">06 · Parent Zone</p><h1>Parent Zone</h1></div><button type="button" class="btn ghost small" data-act="p-lock">${icon('lock')} Lock</button></header>
       <nav class="ptabs" aria-label="Parent Zone sections">${PTABS.map(([k, l, ic]) => `<button type="button" class="ptab ${ui.ptab === k ? 'on' : ''}" data-act="ptab" data-v="${k}" aria-current="${ui.ptab === k ? 'page' : 'false'}">${icon(ic)} ${l}</button>`).join('')}</nav>
@@ -1010,6 +1011,25 @@
     ];
     return `<section class="card"><h3>Safety guide for grown-ups</h3><ul class="safety">${items.map(([i, t, d]) => `<li>${icon(i)}<div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ul>
       <p class="muted small">Each activity in the library has an easier version, supervision notes and space requirements.</p></section>`;
+  }
+
+  function pPrivacy() {
+    const online = /^https?:$/.test(location.protocol);
+    const privacy = [
+      ['lock', 'What is saved, and where', 'Only what you enter in the app: a nickname, age, avatar, the plan, progress, stars and family rewards. It is saved in this browser on this device. 3L never receives it: there is no account, no server and no database.'],
+      ['shield', 'Nothing is tracked', 'No analytics, no advertising, no tracking cookies, no third-party services. The app never asks for a real name, an email address, a photo, weight or measurements.'],
+      ['download', 'Backup files', 'A backup file is created only when you choose to download it. It stays on your device, wherever you save it.'],
+      ['compass', online ? 'Website hosting (this online version)' : 'Online version', online
+        ? 'This version is downloaded from a website host. Like any website, the host receives standard technical information when the app files are loaded (such as your IP address and browser type). 3L does not receive or see this information. After installation the app works offline.'
+        : 'If you use the online version of the app, its website host receives standard technical information when the app files are loaded (such as your IP address and browser type), like any website. 3L does not receive or see it.'],
+      ['trash', 'Delete everything', 'Parent Zone → Backup → Reset the challenge erases all saved progress on this device. Removing the app, or clearing this browser\'s data for the app, also deletes it.']
+    ];
+    return `<section class="card"><h3>Privacy</h3><ul class="safety">${privacy.map(([i, t, d]) => `<li>${icon(i)}<div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ul></section>
+      <section class="card"><h3>Terms of use and copyright</h3>
+        <p>© 2026 3L – Live Life Limitless. All rights reserved. The app, its activities, texts, images, icons and design are protected by copyright.</p>
+        <p>Your purchase gives your household a personal, non-commercial licence to use this app with your own children. Please do not share, resell, upload, copy or redistribute the app, its files or its link, in whole or in part, including inside schools, clubs or classes without a separate licence.</p>
+        <p>The activities are for general fun and fitness, not medical advice. Please read the safety guide and supervise your child during every session.</p>
+        <p class="muted small">${esc(E.productName || '3L Kids')} · version ${esc(E.version || '')} · Questions: message us on Etsy.</p></section>`;
   }
 
   /* ---------- 07 Certificate ---------- */
