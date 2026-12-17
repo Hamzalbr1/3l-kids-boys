@@ -171,6 +171,7 @@
             <a href="#/awards" class="star-pill" aria-label="${K.totalStars()} stars">${icon('star')}<b>${K.totalStars()}</b></a>
           </header>
           ${K.storageOk ? '' : `<div class="banner warn" role="alert">${icon('info')} This browser is not saving progress automatically. Grown-ups: use <a href="#/parent">Parent Zone → Backup</a> to keep a copy.</div>`}
+          ${K.demo() ? `<div class="banner demo">${icon('sparkle')} <span><b>Demo version:</b> Jungle Adventure, Days 1–${K.demo().lastDay}. The full adventure has 30 days, 5 worlds and 60 activities.</span> <button type="button" class="btn small ghost" data-act="demo-info">Learn more</button></div>` : ''}
           <main id="view" class="view view-${active}" tabindex="-1"></main>
         </div>
         <nav class="bottom-nav" aria-label="Main navigation">${NAV.filter((n) => n.bottom).map((n) => navItem(n, true)).join('')}</nav>
@@ -213,6 +214,7 @@
           <div class="ob-avatars" aria-hidden="true">${avatars.slice(0, 5).map((k, i) => `<span style="--i:${i}">${K.avatarSVG(k)}</span>`).join('')}</div>
           <h1>Welcome to 3L Kids!<br><span>Ready for your 30-day adventure?</span></h1>
           <p class="motto">Less Screen Time. More Play. Healthy Habits.</p>
+          ${K.demo() ? `<p class="demo-note">${icon('sparkle')} <b>Free demo:</b> play the Jungle Adventure (Days 1–${K.demo().lastDay}). The full adventure has 30 days, 5 worlds and 60 activities.</p>` : ''}
           <button type="button" class="btn sun xl" data-act="ob-next">${icon('sparkle')} Let's set it up</button>
         </div>
         <details class="parent-intro" open>
@@ -343,7 +345,7 @@
     }
     return d;
   }
-  const STATUS_LABEL = { done: 'Completed', today: "Today's adventure", open: 'Ready to play', upcoming: 'Upcoming', rest: 'Rest day' };
+  const STATUS_LABEL = { done: 'Completed', today: "Today's adventure", open: 'Ready to play', upcoming: 'Upcoming', rest: 'Rest day', locked: 'Full version' };
 
   function worldBand(w, wi, mission) {
     const pts = MAP_POS.map(([x, y]) => [wi % 2 ? 360 - x : x, y]);
@@ -354,7 +356,8 @@
       const day = w.from + i, st = K.status(day), cur = mission && mission.day === day;
       return `<button type="button" class="node ${st} ${cur ? 'current' : ''}" style="left:${(x / 3.6).toFixed(2)}%;top:${(y / MAP_H * 100).toFixed(2)}%" data-act="day-open" data-day="${day}" aria-label="Day ${day}: ${STATUS_LABEL[st]}${cur ? ', your next adventure' : ''}">
         ${cur ? `<span class="node-av" aria-hidden="true">${K.avatarSVG(K.state.profile.avatar)}</span>` : ''}
-        <span class="node-num">${st === 'rest' ? icon('moon') : day}</span>
+        <span class="node-num">${st === 'rest' ? icon('moon') : st === 'locked' ? icon('lock') : day}</span>
+        ${st === 'locked' ? `<span class="node-sub">${day}</span>` : ''}
         ${st === 'rest' ? `<span class="node-sub">${day}</span>` : ''}
         ${st === 'done' ? `<span class="node-star">${icon('star')}</span>` : ''}
         ${st === 'today' ? '<span class="node-tag">Today</span>' : ''}
@@ -363,7 +366,7 @@
     return `
       <div class="world world-${w.key}" id="world-${w.key}" style="--wc:${w.color};--wl:${w.light};--wd:${w.deep}">
         <div class="world-head">
-          <div><p class="eyebrow">World ${wi + 1} · Days ${w.from}–${w.to}</p><h2>${esc(w.name)}</h2><p class="world-prog">${done} of ${plural(days.length, 'adventure')} done</p></div>
+          <div><p class="eyebrow">World ${wi + 1} · Days ${w.from}–${w.to}</p><h2>${esc(w.name)}</h2><p class="world-prog">${K.isLocked(w.from) ? `${icon('lock')} Full version` : `${done} of ${plural(days.length, 'adventure')} done`}</p></div>
           <button type="button" class="world-medal ${got ? 'got' : 'locked'}" data-act="badge-open" data-k="${badge.key}" aria-label="${esc(badge.name)} badge: ${got ? 'earned' : 'not earned yet'}">${K.medalSVG(badge)}</button>
         </div>
         <div class="world-map" style="aspect-ratio:360/${MAP_H}">
@@ -374,6 +377,7 @@
   }
 
   function missionCard(m, compact) {
+    if (!m && K.demo()) return `<section class="mission all-done" style="--wc:#1FA971;--wl:#DDF7EA"><span class="tag">Demo complete</span><h2>Jungle explored, ${esc(K.state.profile.nickname)}!</h2><p class="mission-note">You finished every adventure day of the demo. The full adventure continues to the Ocean, Dinosaur Island, Space and the Champions Kingdom: 30 days, 60 activities and a certificate.</p><button type="button" class="btn sun xl" data-act="demo-info">${icon('lock')} About the full version</button></section>`;
     if (!m) return `<section class="mission all-done" style="--wc:#E0A800;--wl:#FFF4CC"><span class="tag">Adventure complete</span><h2>You did it, ${esc(K.state.profile.nickname)}!</h2><p class="mission-note">Every adventure day is complete. What a champion!</p><a class="btn sun xl" href="#/certificate">${icon('medal')} See My Certificate</a></section>`;
     const e = K.entry(m.day), w = K.worldForDay(m.day), secs = K.sessionSeconds(e.items), t = K.todayDayNumber();
     const todayRest = t >= 1 && t <= 30 && K.entry(t).rest;
@@ -447,7 +451,18 @@
     return r;
   }
 
+  function demoLocked(title) {
+    const d = K.demo();
+    modal({
+      title: title || 'Full version', cls: 'small',
+      html: `<p class="lead">${icon('lock')} This demo opens the <b>Jungle Adventure</b> (Days 1–${d.lastDay}).</p><p>The full 3L Kids app has <b>30 days, 5 worlds and 60 activities</b>, the certificate and every badge. Find it in our Etsy shop.</p><div class="btn-row end"><button type="button" class="btn primary" data-m="ok">OK</button></div>`,
+      handlers: { ok: (b, ev, m) => m.close() }
+    });
+  }
+  ACT['demo-info'] = () => demoLocked('3L Kids demo');
+
   function openDay(day) {
+    if (K.isLocked(day)) return demoLocked(`Day ${day} · ${esc(K.worldForDay(day).name)}`);
     const e = K.entry(day), w = K.worldForDay(day), st = K.status(day), date = K.dayDate(day);
     const text = {
       done: `Completed! You earned ${K.dayStars(day)} stars on this day.`,
@@ -485,7 +500,7 @@
     const head = `<header class="page-head"><p class="eyebrow">03 · Today's Activities</p><h1>Today's Activities</h1><p class="muted">${fmtDate(K.today(), true)}</p></header>`;
     if (!m) return head + missionCard(null);
     const e = K.entry(m.day), secs = K.sessionSeconds(e.items);
-    const restToday = t >= 1 && t <= 30 && K.entry(t).rest && !K.state.sessions[t];
+    const restToday = t >= 1 && t <= 30 && K.entry(t).rest && !K.entry(t).locked && !K.state.sessions[t];
     const doneToday = t >= 1 && t <= 30 && K.state.sessions[t];
     return head + `
       ${restToday ? `<section class="card rest-card">${icon('moon', 'big-ico')}<div><h2>Today is a rest day</h2><p>Rest, play outside or try something from the library. Your next adventure is below, whenever you're ready.</p></div></section>` : ''}
@@ -535,7 +550,7 @@
   VIEWS.library = () => {
     const chips = [['all', 'All', 'sparkle']].concat(K.CATEGORIES.map((c) => [c.key, c.short, c.icon]), [['fav', 'Favorites', 'heart']]);
     return `
-      <header class="page-head"><p class="eyebrow">04 · Activity Library</p><h1>Activity Library</h1><p class="muted">60 playful activities in 6 categories. Tap one to learn how to do it.</p></header>
+      <header class="page-head"><p class="eyebrow">04 · Activity Library</p><h1>Activity Library</h1><p class="muted">${K.demo() ? `${K.ACTIVITIES.length} activities in this demo (60 in the full version).` : `${K.ACTIVITIES.length} playful activities in ${K.CATEGORIES.length} categories.`} Tap one to learn how to do it.</p></header>
       <div class="lib-tools">
         <label class="search">${icon('search')}<input type="search" placeholder="Search activities" value="${esc(ui.libQ)}" data-inp="lib-q" aria-label="Search activities"></label>
         <div class="chips scroll" role="group" aria-label="Filter by category">${chips.map(([k, l, ic]) => {
@@ -544,7 +559,8 @@
         }).join('')}</div>
       </div>
       <p class="lib-count" id="libCount" aria-live="polite">${libFiltered().length} activities</p>
-      <div class="lib-grid" id="libGrid">${libCards()}</div>`;
+      <div class="lib-grid" id="libGrid">${libCards()}</div>
+      ${K.demo() ? `<section class="card demo-more">${icon('lock', 'big-ico')}<div><h2>${60 - K.ACTIVITIES.length} more activities in the full version</h2><p>More cardio, strength, balance, stretching and family games, spread across 5 worlds.</p></div><button type="button" class="btn ghost" data-act="demo-info">Learn more</button></section>` : ''}`;
   };
   AFTER.library = (main) => mountThumbs(main);
   function refreshLib() { const g = $('#libGrid'); if (!g) return; g.innerHTML = libCards(); $('#libCount').textContent = libFiltered().length + ' activities'; mountThumbs(g); }
@@ -593,7 +609,7 @@
   }
 
   function addToDayPicker(ids) {
-    const rows = K.state.schedule.map((e) => {
+    const rows = K.state.schedule.filter((e) => !K.isLocked(e.day)).map((e) => {
       const st = K.status(e.day), w = K.worldForDay(e.day);
       return `<label class="pick-row ${st}"><input type="checkbox" value="${e.day}" ${st === 'done' ? 'disabled' : ''}><span class="pr-day" style="--wc:${w.color}">Day ${e.day}</span><span>${fmtDate(K.dayDate(e.day))}</span><span class="muted">${st === 'rest' ? 'Rest day (will become an adventure day)' : st === 'done' ? 'Completed' : (e.items.length + (e.items.length === 1 ? ' activity' : ' activities'))}</span></label>`;
     }).join('');
@@ -728,12 +744,12 @@
       return `<div class="srow ${st}">
         <span class="srow-day" style="--wc:${w.color}">Day ${e.day}</span>
         <span class="srow-date">${fmtDate(K.dayDate(e.day))}</span>
-        <span class="srow-title">${e.rest ? `${icon('moon')} Rest day` : esc(e.title)}${e.edited ? ' <span class="edited">edited</span>' : ''}</span>
+        <span class="srow-title">${st === 'locked' ? `${icon('lock')} ${esc(e.title)}` : e.rest ? `${icon('moon')} Rest day` : esc(e.title)}${e.edited ? ' <span class="edited">edited</span>' : ''}</span>
         <span class="srow-meta">${e.rest ? '' : `${e.items.length} activities · ${fmtMin(secs)}`}</span>
         <span class="srow-status st-${st}">${STATUS_LABEL[st]}</span>
         <span class="srow-act">
           ${e.rest ? '' : `<button type="button" class="btn small ghost" data-act="p-edit" data-day="${e.day}">${icon('edit')} Edit</button>`}
-          ${st === 'done' ? '' : `<button type="button" class="btn small ghost" data-act="p-rest" data-day="${e.day}">${e.rest ? `${icon('sun')} Make adventure day` : `${icon('moon')} Make rest day`}</button>`}
+          ${st === 'done' || st === 'locked' ? '' : `<button type="button" class="btn small ghost" data-act="p-rest" data-day="${e.day}">${e.rest ? `${icon('sun')} Make adventure day` : `${icon('moon')} Make rest day`}</button>`}
         </span>
       </div>`;
     }).join('');
@@ -788,6 +804,7 @@
   ACT['p-edit'] = (b) => dayEditor(+b.dataset.day);
   ACT['p-rest'] = (b) => { const d = +b.dataset.day; setRest(d, !K.entry(d).rest); route(); };
   function setRest(day, rest) {
+    if (K.isLocked(day)) return demoLocked();
     const e = K.entry(day);
     if (rest && K.state.sessions[day]) return toast('Completed days stay as they are.');
     e.rest = rest;
@@ -966,6 +983,7 @@
         <p>Progress is saved automatically in this browser. Browsers can clear saved data (for example when clearing history, in private windows, or when the app file is moved), so save a backup file about once a week and before moving to another device or browser.</p>
         <p class="muted small">Last backup: ${s.lastBackup ? fmtDate(K.isoDate(new Date(s.lastBackup)), true) : 'never'} · Automatic saving: ${K.storageOk ? 'working' : '<b>not available in this browser</b>'}</p>
         <button type="button" class="btn primary big" data-act="p-export">${icon('download')} Download backup file</button>
+        ${K.demo() ? '<p class="muted small">Moving to the full version? Download a backup here, then use <b>Restore a backup</b> in the full app: your stars and completed days come with you.</p>' : ''}
       </section>
       <section class="card">
         <h3>${icon('upload')} Restore a backup</h3>
@@ -1036,6 +1054,7 @@
   VIEWS.certificate = () => {
     const st = K.stats(), p = K.state.profile, unlocked = K.certificateUnlocked() || ui.forceCert;
     const head = `<header class="page-head no-print"><p class="eyebrow">07 · My Certificate</p><h1>My Certificate</h1></header>`;
+    if (K.demo()) return head + `<section class="card cert-locked demo-cert">${icon('medal', 'big-ico')}<h2>Certificate in the full version</h2><p>After all 30 days, your child gets a printable certificate of achievement.</p><button type="button" class="btn ghost" data-act="demo-info">${icon('lock')} About the full version</button></section>`;
     if (!unlocked) {
       const left = st.planned - st.sessions;
       return head + `
@@ -1229,7 +1248,7 @@
     const alts = K.ACTIVITIES.filter((x) => x.category === a.category && inSession.indexOf(x.id) < 0);
     const m = modal({
       title: 'Swap for another activity', cls: 'small',
-      html: `<p class="muted">Pick another ${esc(catOf(a).name)} activity:</p><div class="swap-grid">${alts.map((x) => `<button type="button" class="swap-opt" data-m="pick" data-id="${x.id}">${catDot(x)}<span>${esc(x.name)}</span></button>`).join('')}</div>`,
+      html: `<p class="muted">Pick another ${esc(catOf(a).name)} activity:</p>${alts.length ? `<div class="swap-grid">${alts.map((x) => `<button type="button" class="swap-opt" data-m="pick" data-id="${x.id}">${catDot(x)}<span>${esc(x.name)}</span></button>`).join('')}</div>` : `<p>No other activity of this kind${K.demo() ? ' in the demo' : ''}. You can skip this one instead.</p>`}`,
       handlers: {
         pick: (b) => {
           P.items[P.index] = { id: b.dataset.id, d: cur.d, r: cur.r };

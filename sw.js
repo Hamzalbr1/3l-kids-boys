@@ -4,8 +4,9 @@
  * A new version (new cache name) replaces the old copy the next time the app is opened online.
  */
 'use strict';
-const PREFIX = '3l-kids-boys-';
-const CACHE = '3l-kids-boys-1.0.0-396628fe81';
+const PREFIX = '3l-kids-boys:';
+const CACHE = '3l-kids-boys:1.0.0-d1d94f20ab';
+const LEGACY = new RegExp('^3l-kids-boys-[0-9]');
 const FILES = [
   "./",
   "app/activities.js",
@@ -93,7 +94,7 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => (k.startsWith(PREFIX) || LEGACY.test(k)) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

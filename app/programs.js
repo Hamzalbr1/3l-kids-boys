@@ -21,6 +21,12 @@
       missions: ['Enter the castle gates', 'Knight training', 'Cross the drawbridge', 'Royal obstacle course', 'The champions parade', 'Grand finale'] }
   ];
 
+  /* Demo editions (edition.js → demo: { lastDay: 6 }) only open the first days; the others stay locked. */
+  K.demo = function () { return (window.K3L_EDITION && window.K3L_EDITION.demo) || null; };
+  K.isLocked = function (day) { var d = K.demo(); return !!d && day > d.lastDay; };
+  // A locked day is stored as a rest day with no activities, so stats, missions and the player skip it.
+  function lockEntry(e) { e.rest = true; e.locked = true; e.items = []; return e; }
+
   K.worldForDay = function (day) {
     for (var i = 0; i < K.WORLDS.length; i++) if (day >= K.WORLDS[i].from && day <= K.WORLDS[i].to) return K.WORLDS[i];
     return K.WORLDS[K.WORLDS.length - 1];
@@ -133,10 +139,12 @@
     var schedule = []; var recent = [];
     for (var day = 1; day <= 30; day++) {
       var iso = K.dateAdd(profile.startDate, day - 1);
-      var active = day === 1 || day === 30 || K.isActiveWeekday(profile, iso);
+      var demo = K.demo();
+      var active = day === 1 || day === 30 || (demo && day === demo.lastDay) || K.isActiveWeekday(profile, iso);
       var world = K.worldForDay(day);
       var entry = { day: day, rest: !active, title: world.missions[day - world.from], items: [], edited: false };
-      if (active) {
+      if (K.isLocked(day)) lockEntry(entry);
+      else if (active) {
         entry.items = K.buildSession(program, day, recent, salt);
         recent = entry.items.map(function (i) { return i.id; }).concat(recent).slice(0, 14);
       }
@@ -152,8 +160,11 @@
     state.schedule.forEach(function (e) {
       if (e.day < fromDay) { if (!e.rest) recent = e.items.map(function (i) { return i.id; }); return; }
       if (state.sessions && state.sessions[e.day]) return; // completed days never change
+      if (K.isLocked(e.day)) { lockEntry(e); return; }
+      delete e.locked; // a day locked in the demo opens in the full version
       var iso = K.dateAdd(state.profile.startDate, e.day - 1);
-      var active = e.day === 1 || e.day === 30 || K.isActiveWeekday(state.profile, iso);
+      var demo = K.demo();
+      var active = e.day === 1 || e.day === 30 || (demo && e.day === demo.lastDay) || K.isActiveWeekday(state.profile, iso);
       e.rest = !active;
       if (active && !e.items.length) e.items = K.buildSession(program, e.day, recent, 'w');
       if (active) recent = e.items.map(function (i) { return i.id; });

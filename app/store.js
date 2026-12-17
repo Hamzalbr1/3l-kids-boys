@@ -98,7 +98,16 @@
     var s; try { s = JSON.parse(text); } catch (e) { throw new Error('This file is not a 3L Kids backup (it could not be read).'); }
     if (!valid(s)) throw new Error('This file is not a 3L Kids backup.');
     if (s.schedule.length !== 30) throw new Error('This backup looks damaged (the 30-day plan is incomplete).');
-    return upgrade(s);
+    // Every planned activity must exist in this app (a backup from the full version cannot open in the demo).
+    var unknown = s.schedule.some(function (e) { return (e.items || []).some(function (it) { return !K.activityById[it.id]; }); });
+    if (unknown) throw new Error(K.demo() ? 'This backup comes from the full version of the app. Please restore it there.' : 'This backup was made with a different version of the app and cannot be opened here.');
+    s = upgrade(s);
+    // A backup from the demo: open the days that were locked, using the weekly rhythm of the profile.
+    var firstLocked = 0;
+    s.schedule.forEach(function (e) { if (e.locked && !K.isLocked(e.day) && !firstLocked) firstLocked = e.day; });
+    if (firstLocked) K.applyWeekdays(s, firstLocked);
+    if (K.demo()) s.schedule.forEach(function (e) { if (K.isLocked(e.day) && !s.sessions[e.day]) { e.rest = true; e.locked = true; e.items = []; } });
+    return s;
   };
   K.restore = function (s) { K.state = s; K.save(true); };
   K.reset = function () { var keep = K.state.profile.sound; K.state = K.freshState(); K.state.profile.sound = keep; K.save(true); };
@@ -113,6 +122,7 @@
   };
   K.entry = function (day) { return K.state.schedule[day - 1]; };
   K.status = function (day) {
+    if (K.isLocked(day)) return 'locked';
     if (K.state.sessions[day]) return 'done';
     var e = K.entry(day); if (!e || e.rest) return 'rest';
     var t = K.todayDayNumber();
@@ -190,8 +200,8 @@
     { key: 'family',   name: 'Family Champion',          desc: 'Play 5 Family Challenges together.',      shape: 'family', color: '#FF914D', test: function (t) { return t.byCat.family >= 5; }, goal: function (t) { return [t.byCat.family, 5]; } },
     { key: 'five',     name: 'Five Adventures',          desc: 'Complete 5 adventure days.',              shape: 'five',   color: '#60BFFF', test: function (t) { return t.sessions >= 5; }, goal: function (t) { return [t.sessions, 5]; } },
     { key: 'ten',      name: 'Ten Adventures',           desc: 'Complete 10 adventure days.',             shape: 'ten',    color: '#5B5BD6', test: function (t) { return t.sessions >= 10; }, goal: function (t) { return [t.sessions, 10]; } },
-    { key: 'halfway',  name: 'Halfway Hero',             desc: 'Complete half of your adventure days.',   shape: 'flag',   color: '#08665D', test: function (t) { return t.planned > 0 && t.sessions >= Math.ceil(t.planned / 2); }, goal: function (t) { return [t.sessions, Math.ceil(t.planned / 2)]; } },
-    { key: 'champion', name: '30-Day Champion',          desc: 'Complete every adventure day of the challenge.', shape: 'trophy', color: '#E0A800', test: function (t) { return t.planned > 0 && t.sessions >= t.planned; }, goal: function (t) { return [t.sessions, t.planned]; } }
+    { key: 'halfway',  name: 'Halfway Hero',             desc: 'Complete half of your adventure days.',   shape: 'flag',   color: '#08665D', test: function (t) { return !K.demo() && t.planned > 0 && t.sessions >= Math.ceil(t.planned / 2); }, goal: function (t) { return [t.sessions, Math.ceil(t.planned / 2)]; } },
+    { key: 'champion', name: '30-Day Champion',          desc: 'Complete every adventure day of the challenge.', shape: 'trophy', color: '#E0A800', test: function (t) { return !K.demo() && t.planned > 0 && t.sessions >= t.planned; }, goal: function (t) { return [t.sessions, t.planned]; } }
   ];
   K.WORLDS.forEach(function (w) {
     K.BADGES.push({ key: 'world_' + w.key, world: w.key, name: w.badge, desc: 'Complete every adventure day in ' + w.name + '.', shape: 'world_' + w.key, color: w.color,

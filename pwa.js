@@ -6,7 +6,8 @@
  */
 (function () {
   'use strict';
-  var HINT_KEY = '3l-kids-install-hint-dismissed';
+  // One hint setting per app (the full app and its demo can live on the same website).
+  var HINT_KEY = ((window.K3L_EDITION && window.K3L_EDITION.storageKey) || '3l-kids') + '-install-hint-dismissed';
   var secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 
   if ('serviceWorker' in navigator && secure) {
