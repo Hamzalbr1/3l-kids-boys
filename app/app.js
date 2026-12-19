@@ -232,7 +232,7 @@
       body = `
         <h2 class="ob-title">What should we call you?</h2>
         <p class="ob-sub">A nickname is perfect. No real name needed!</p>
-        <input class="input xl" id="obNick" maxlength="16" placeholder="e.g. Captain Leo" value="${esc(d.nickname)}" data-inp="ob-nick" aria-label="Nickname" autocomplete="off">
+        <input class="input xl" id="obNick" maxlength="16" placeholder="e.g. ${esc(E.nicknameExample || 'Captain Leo')}" value="${esc(d.nickname)}" data-inp="ob-nick" aria-label="Nickname" autocomplete="off">
         ${ui.ob.err ? `<p class="form-err" role="alert">${ui.ob.err}</p>` : ''}
         <h3 class="ob-q">How old are you?</h3>
         <div class="chips big" role="radiogroup" aria-label="Age">${[6, 7, 8, 9, 10, 11, 12].map((a) => `<button type="button" role="radio" aria-checked="${d.age === a}" class="chip ${d.age === a ? 'on' : ''}" data-act="ob-age" data-v="${a}">${a}</button>`).join('')}</div>`;
